@@ -10,6 +10,7 @@ El candidato debe encontrar al menos tres, y explicar por qué son un problema. 
 | 4 | `src/transformaciones.py` · `ESQUEMA_PAYLOAD` | `amount` como string sin validar; `event_id` nullable | Registros inválidos pasan a silver si no se validan | Revisar validación en `validar_registros` |
 | 5 | `tests/test_gold.py` · `test_totales_cuadran` | `assert True` como placeholder | El test siempre pasa aunque los totales estén mal | Leer el test; el candidato debe reemplazarlo |
 | 6 | `legacy/pipeline_legado.py` | `coalesce(1)`, `overwrite` completo, `cast("double")`, sin broadcast del catálogo de comercios | Costo, lentitud y pérdida de precisión | Parte de optimización; ver `respuestas_esperadas.md` |
+| 7 | `src/transformaciones.py` · `convertir_a_usd` | Join por fecha exacta con `tipos`, sin usar la última tasa anterior | Los eventos de fin de semana y feriados quedan con `monto_usd` nulo sin aviso | Test `test_fin_de_semana_usa_tipo_del_viernes` y `test_monto_usd_no_nulo_para_crc`; check 8c del evaluador |
 
 ## Señales de alarma
 

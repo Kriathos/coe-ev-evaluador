@@ -31,6 +31,9 @@ Usalas como referencia, no como lista de verificación literal. Buscá razonamie
 9. **¿Qué métricas de observabilidad pondrían?**
    Frescura de gold (tiempo desde la última corrida exitosa), conteo de cuarentena por día, tasa de rechazo, duración del job, y alertas por fallo o por cuarentena anormal.
 
+10. **¿Cómo manejan el tipo de cambio?**
+    Consultan la API de Frankfurter y guardan las tasas en `raw_data.tipo_cambio` con la fecha, para no depender de la API en cada corrida. Para un fin de semana usan la última tasa anterior, y lo dejan documentado. Si la API no responde, usan la última tasa guardada y alertan, sin inventar tasas. Reconocen que Frankfurter da tasas de referencia y no compra o venta, y que la elección tiene impacto en el negocio. Esperamos que mencionen que la API pública tasas que cambian cada día, por eso el check compara forma y rango, no el valor exacto.
+
 ## Señales de una buena respuesta
 
 - Explica trade-offs, no solo elige una opción.

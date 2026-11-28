@@ -10,7 +10,8 @@ CATALOGO = "prueba_ingesta"
 TABLA_SILVER = f"{CATALOGO}.silver.pagos_eventos"
 TABLA_CUARENTENA = f"{CATALOGO}.silver.pagos_cuarentena"
 TABLA_GOLD = f"{CATALOGO}.gold.resumen_diario_comercio"
-COLUMNAS_GOLD = {"fecha", "merchant_id", "currency", "monto_aprobado",
+TABLA_TIPO_CAMBIO = f"{CATALOGO}.raw_data.tipo_cambio"
+COLUMNAS_GOLD = {"fecha", "merchant_id", "currency", "monto_aprobado", "monto_aprobado_usd",
                  "cantidad_aprobados", "cantidad_rechazados"}
 CLAVE_GOLD = ["fecha", "merchant_id", "currency"]
 
@@ -76,6 +77,24 @@ if FIRMA_GOLD_REFERENCIA is None:
 else:
     actual = firma(gold, sorted(COLUMNAS_GOLD))
     check("gold: contenido coincide con referencia", actual == FIRMA_GOLD_REFERENCIA, actual)
+
+# 8b. Tipo de cambio: tabla cargada desde la API, con forma esperada.
+# No se compara el valor exacto: la API publica tasas diarias y cambian.
+tipos = spark.table(TABLA_TIPO_CAMBIO)
+tipos_tipos = dict(tipos.dtypes)
+check("tipo_cambio: columnas fecha (date) y tipo_cambio (numérico)",
+      tipos_tipos.get("fecha") == "date"
+      and (tipos_tipos.get("tipo_cambio") in ("double", "float")
+           or str(tipos_tipos.get("tipo_cambio", "")).startswith("decimal")),
+      str(tipos.dtypes))
+rango = tipos.agg(F.min("tipo_cambio").alias("mn"), F.max("tipo_cambio").alias("mx")).first()
+check("tipo_cambio: tasas en rango CRC -> USD plausible (0 < tasa < 0.01)",
+      rango["mn"] is not None and 0 < rango["mn"] and rango["mx"] < 0.01,
+      f"min={rango['mn']} max={rango['mx']}")
+
+# 8c. Gold: monto en USD presente cuando hay aprobados
+sin_usd = gold.filter((F.col("monto_aprobado") > 0) & F.col("monto_aprobado_usd").isNull()).count()
+check("gold: monto_aprobado_usd no nulo cuando hay aprobados", sin_usd == 0, f"filas={sin_usd}")
 
 # 9. Tiempo de la consulta de gold (referencia informativa)
 t0 = time.time()
